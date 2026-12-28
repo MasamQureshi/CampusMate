@@ -6,12 +6,21 @@ import SectionLabel from '../components/SectionLabel';
 import Card from '../components/Card';
 import StatCard from '../components/StatCard';
 import { colors, priorityColors } from '../theme';
-import { plan, upcomingDeadlines, countByStatus } from '../data/dummyData';
+import { useTasks, useStudy } from '../data/Collections';
+import { displayTasks, useNow, day, start } from '../utils';
 import { formatMinutes, getGreeting } from '../utils';
 
 export default function DashboardScreen({ navigation }) {
-  const plannedMinutes = plan.reduce((sum, item) => sum + item.minutes, 0);
-  const next = plan[0];
+  const now = useNow();
+  const tasks = displayTasks(useTasks().rows, now);
+  const countByStatus = status => tasks.filter(t => t.status === status).length;
+  const today = day(new Date(now));
+  const plan = tasks.filter(t => day(new Date(t.due_at)) === today);
+  const plannedMinutes = plan.reduce((sum,t) => sum + (t.minutes || 0), 0);
+  const upcomingDeadlines = tasks.filter(t => t.status === 'pending' && !plan.includes(t)).slice(0,5);
+  const sessions = useStudy().rows.filter(s => !s.is_done && start(s) > now).sort((a,b) => start(a)-start(b));
+  const next = sessions[0];
+  const percent = tasks.length ? Math.round(countByStatus('completed') * 100 / tasks.length) : 0;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -26,35 +35,36 @@ export default function DashboardScreen({ navigation }) {
         <Text style={styles.greeting} accessibilityRole="header">{getGreeting()}</Text>
         <Text style={styles.subtitle}>
           {plan.length > 0
-            ? `${plan.length} tasks planned today · ${formatMinutes(plannedMinutes)}`
-            : 'No tasks planned for today'}
+            ? `${plan.length} tasks due today · ${formatMinutes(plannedMinutes)}`
+            : 'No tasks due for today'}
         </Text>
 
         {next ? (
           <View style={styles.hero}>
-            <Text style={styles.heroLabel}>UP NEXT</Text>
-            <Text style={styles.heroTitle}>{next.title}</Text>
-            <Text style={styles.heroMeta}>{next.minutes} min · {next.priority} priority</Text>
+            <Text style={styles.heroLabel}>NEXT STUDY SESSION</Text>
+            <Text style={styles.heroTitle}>{next.subject}</Text>
+            <Text style={styles.heroMeta}>{next.session_date} · {next.start_time.slice(0,5)} – {next.end_time.slice(0,5)}</Text>
           </View>
-        ) : null}
+        ) : <Card><Text style={styles.meta}>No upcoming sessions.</Text></Card>}
+        {sessions.slice(1,3).map(s => <Card key={s.id}><Text style={styles.meta}>{s.subject} · {s.session_date} · {s.start_time.slice(0,5)}</Text></Card>)}
 
-        <SectionLabel>Today's plan</SectionLabel>
+        <SectionLabel>Due today</SectionLabel>
         {plan.length === 0 ? (
-          <Card><Text style={styles.meta}>Nothing planned yet. Open the Planner to create today's plan.</Text></Card>
+          <Card><Text style={styles.meta}>No deadlines today.</Text></Card>
         ) : (
           plan.map((item) => (
             <Card key={item.id} accent={priorityColors[item.priority]}>
               <View style={styles.row}>
                 <Text style={styles.title}>{item.title}</Text>
-                <Text style={styles.minutes}>{item.minutes} min</Text>
+                <Text style={styles.minutes}>{item.status} · {new Date(item.due_at).toLocaleTimeString()}</Text>
               </View>
             </Card>
           ))
         )}
 
-        <SectionLabel>Upcoming deadlines</SectionLabel>
+        <SectionLabel>Later deadlines</SectionLabel>
         {upcomingDeadlines.length === 0 ? (
-          <Card><Text style={styles.meta}>No upcoming deadlines.</Text></Card>
+          <Card><Text style={styles.meta}>No later deadlines.</Text></Card>
         ) : (
           upcomingDeadlines.map((item) => (
             <Card key={item.id}>
@@ -66,7 +76,7 @@ export default function DashboardScreen({ navigation }) {
           ))
         )}
 
-        <SectionLabel>Summary</SectionLabel>
+        <SectionLabel>Summary · {percent}% complete</SectionLabel>
         <View style={styles.stats}>
           <StatCard value={countByStatus('pending')} label="Pending" />
           <StatCard value={countByStatus('completed')} label="Done" />
@@ -91,7 +101,7 @@ const styles = StyleSheet.create({
   heroMeta: { fontSize: 14, color: colors.onPrimaryMuted, marginTop: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   title: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.text },
-  minutes: { fontSize: 13, fontWeight: '600', color: colors.primary },
-  meta: { fontSize: 13, color: colors.muted },
+  minutes: { flexShrink: 1, fontSize: 13, fontWeight: '600', color: colors.primary },
+  meta: { flexShrink: 1, fontSize: 13, color: colors.muted },
   stats: { flexDirection: 'row', gap: 12 },
 });
