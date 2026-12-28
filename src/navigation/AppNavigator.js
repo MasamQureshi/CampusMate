@@ -57,7 +57,7 @@ export default function AppNavigator() {
           <Stack.Screen name="Sign up" component={AuthScreen} />
         </> : <>
         <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
-        <Stack.Screen name="AddEditTask" component={AddEditTaskScreen} options={{ title: 'Add task' }} />
+        <Stack.Screen name="AddEditTask" component={AddEditTaskScreen} options={({ route }) => ({ title: route.params?.task ? 'Edit task' : 'Add task' })} />
         <Stack.Screen name="Profile" component={ProfileScreen} />
         </>}
       </Stack.Navigator>

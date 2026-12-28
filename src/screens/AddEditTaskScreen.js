@@ -1,12 +1,15 @@
+import Form, { Input } from '../components/Form';
+import Picker from '../components/Picker';
+import { useTasks } from '../data/Collections';
 import React, { useState } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Alert, Pressable, StyleSheet } from 'react-native';
 import PrimaryButton from '../components/PrimaryButton';
 import { colors } from '../theme';
 
 const TYPES = ['Assignment', 'Quiz', 'Exam'];
 const PRIORITIES = ['Low', 'Medium', 'High'];
 
-function Segmented({ options, value, onChange }) {
+export function Segmented({ options, value, onChange }) {
   return (
     <View style={styles.segmented}>
       {options.map((option) => {
@@ -27,66 +30,51 @@ function Segmented({ options, value, onChange }) {
   );
 }
 
-function Field({ label, children }) {
+export default function AddEditTaskScreen({ navigation, route }) {
+  const { save } = useTasks();
+  const row = route.params?.task || {};
+  const [title, setTitle] = useState(row.title || '');
+  const [subject, setSubject] = useState(row.subject || '');
+  const [description, setDescription] = useState(row.description || '');
+  const [minutes, setMinutes] = useState(String(row.minutes || ''));
+  const [type, setType] = useState(row.type || 'Assignment');
+  const [priority, setPriority] = useState(row.priority || 'Medium');
+  const [status, setStatus] = useState(row.status === 'completed' ? 'Completed' : 'Pending');
+  const [due, setDue] = useState(() => new Date(row.due_at || Math.ceil(Date.now()/60000)*60000 + 3600000));
+  function submit() {
+    if (!title.trim()) return Alert.alert('Enter a task title');
+    if (!subject.trim()) return Alert.alert('Enter a subject');
+    if (minutes && (!/^[0-9]+$/.test(minutes) || +minutes < 1 || +minutes > 2147483647))
+      return Alert.alert('Enter a positive whole number of minutes');
+    save({ title: title.trim(), subject: subject.trim(), description: description.trim(), type,
+      priority, status: status.toLowerCase(), minutes: Number(minutes) || null, due_at: due.toISOString() }, row.id);
+    navigation.goBack();
+  }
   return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      {children}
-    </View>
-  );
-}
-
-export default function AddEditTaskScreen({ navigation }) {
-  const [type, setType] = useState('Assignment');
-  const [priority, setPriority] = useState('Medium');
-
-  return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Field label="Title">
-        <TextInput style={styles.input} />
-      </Field>
-      <Field label="Subject">
-        <TextInput style={styles.input} />
-      </Field>
-      <Field label="Task type">
-        <Segmented options={TYPES} value={type} onChange={setType} />
-      </Field>
-      <Field label="Deadline">
-        {/* TODO: replace with a date picker */}
-        <TextInput style={styles.input} placeholder="Pick a date" placeholderTextColor={colors.muted} />
-      </Field>
-      <Field label="Priority">
-        <Segmented options={PRIORITIES} value={priority} onChange={setPriority} />
-      </Field>
-      <Field label="Estimated study time (minutes)">
-        <TextInput style={styles.input} keyboardType="numeric" />
-      </Field>
-
-      {/* TODO (Supabase): save the task to the tasks table here */}
-      <PrimaryButton title="Save task" onPress={() => navigation.goBack()} />
-      <PrimaryButton title="Cancel" variant="outline" onPress={() => navigation.goBack()} style={styles.cancel} />
-    </ScrollView>
+    <Form>
+      <Input label="Title" value={title} onChangeText={setTitle} />
+      <Input label="Subject" value={subject} onChangeText={setSubject} />
+      <Input label="Description (optional)" multiline value={description} onChangeText={setDescription} />
+      <Text style={styles.label}>Task type</Text>
+      <Segmented options={TYPES} value={type} onChange={setType} />
+      <Picker label="Due date" mode="date" value={due} change={setDue} />
+      <Picker label="Due time" value={due} change={setDue} />
+      <Text style={styles.label}>Priority</Text>
+      <Segmented options={PRIORITIES} value={priority} onChange={setPriority} />
+      <Text style={styles.label}>Status</Text>
+      <Segmented options={['Pending','Completed']} value={status} onChange={setStatus} />
+      <Input label="Estimated minutes (optional)" keyboardType="numeric" value={minutes} onChangeText={setMinutes} />
+      <PrimaryButton title="Save task" onPress={submit} />
+      <PrimaryButton title="Cancel" variant="outline" onPress={() => navigation.goBack()} />
+    </Form>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: 20, paddingBottom: 32 },
-  field: { marginBottom: 16 },
   label: { fontSize: 13, fontWeight: '600', color: colors.text, marginBottom: 6 },
-  input: {
-    minHeight: 48,
-    backgroundColor: colors.card,
-    borderWidth: 1,
-    borderColor: colors.inputBorder,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    fontSize: 15,
-    color: colors.text,
-  },
-  segmented: { flexDirection: 'row', gap: 8 },
+  segmented: { flexWrap: 'wrap', flexDirection: 'row', gap: 8 },
   segment: {
-    flex: 1,
+    minWidth: 90, flexGrow: 1,
     minHeight: 44,
     alignItems: 'center',
     justifyContent: 'center',
@@ -98,5 +86,5 @@ const styles = StyleSheet.create({
   segmentOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   segmentText: { fontSize: 14, fontWeight: '600', color: colors.text },
   segmentTextOn: { color: '#FFFFFF' },
-  cancel: { marginTop: 12 },
+
 });
