@@ -10,7 +10,7 @@ import { colors } from '../theme';
 import DashboardScreen from '../screens/DashboardScreen';
 import MyTasksScreen from '../screens/MyTasksScreen';
 import AddEditTaskScreen from '../screens/AddEditTaskScreen';
-import StudyPlannerScreen from '../screens/StudyPlannerScreen';
+import StudyPlannerScreen, { SessionEditor } from '../screens/StudyPlannerScreen';
 import ProgressScreen from '../screens/ProgressScreen';
 
 const Stack = createNativeStackNavigator();
@@ -58,7 +58,8 @@ export default function AppNavigator() {
         </> : <>
         <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
         <Stack.Screen name="AddEditTask" component={AddEditTaskScreen} options={({ route }) => ({ title: route.params?.task ? 'Edit task' : 'Add task' })} />
-        <Stack.Screen name="Profile" component={ProfileScreen} />
+        <Stack.Screen name="Session" component={SessionEditor} options={({ route }) => ({ title: route.params?.session ? 'Edit session' : 'Add session' })} />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
         </>}
       </Stack.Navigator>
     </NavigationContainer>
