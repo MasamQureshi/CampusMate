@@ -1,3 +1,5 @@
+import { AuthContext } from '../data/AuthContext';
+import AuthScreen, { ProfileScreen } from '../screens/AuthScreen';
 import React from 'react';
 import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -46,11 +48,18 @@ const navTheme = {
 };
 
 export default function AppNavigator() {
+  const user = React.useContext(AuthContext);
   return (
     <NavigationContainer theme={navTheme}>
       <Stack.Navigator>
+        {!user ? <>
+          <Stack.Screen name="Login" component={AuthScreen} />
+          <Stack.Screen name="Sign up" component={AuthScreen} />
+        </> : <>
         <Stack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
         <Stack.Screen name="AddEditTask" component={AddEditTaskScreen} options={{ title: 'Add task' }} />
+        <Stack.Screen name="Profile" component={ProfileScreen} />
+        </>}
       </Stack.Navigator>
     </NavigationContainer>
   );

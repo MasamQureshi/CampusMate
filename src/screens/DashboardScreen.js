@@ -9,7 +9,7 @@ import { colors, priorityColors } from '../theme';
 import { plan, upcomingDeadlines, countByStatus } from '../data/dummyData';
 import { formatMinutes, getGreeting } from '../utils';
 
-export default function DashboardScreen() {
+export default function DashboardScreen({ navigation }) {
   const plannedMinutes = plan.reduce((sum, item) => sum + item.minutes, 0);
   const next = plan[0];
 
@@ -21,6 +21,7 @@ export default function DashboardScreen() {
             <Ionicons name="school" size={18} color="#FFFFFF" />
           </View>
           <Text style={styles.brand}>CampusMate</Text>
+          <Text onPress={() => navigation.navigate('Profile')} style={{ marginLeft: "auto", padding: 8, color: colors.primary }}>Profile</Text>
         </View>
         <Text style={styles.greeting} accessibilityRole="header">{getGreeting()}</Text>
         <Text style={styles.subtitle}>
