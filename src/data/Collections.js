@@ -1,3 +1,4 @@
+import { reminders } from '../services/reminders';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { Alert, AppState, Text, View, ActivityIndicator } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -96,6 +97,9 @@ function useCollection(service, user) {
 export default function Collections({ user, children }) {
   const a = useCollection(tasks, user);
   const b = useCollection(study, user);
+  useEffect(() => {
+    if (a && b) reminders(a.rows, b.rows);
+  }, [a,b]);
   if (!a || !b) return <ActivityIndicator style={{ flex: 1 }} />;
   const message = a.message || b.message;
   const count = a.pending + b.pending;

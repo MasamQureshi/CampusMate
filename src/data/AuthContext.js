@@ -1,3 +1,4 @@
+import { reminders } from '../services/reminders';
 import React, { createContext, useState, useEffect } from 'react';
 import { AppState, ActivityIndicator, Text } from 'react-native';
 import { supabase } from '../lib/supabase';
@@ -25,6 +26,7 @@ export default function AuthProvider({ children }) {
       supabase.auth.stopAutoRefresh();
     };
   }, []);
+  useEffect(() => { if (session === null) reminders(); }, [session]);
   if (!supabase) return <Text style={{ margin: 48 }}>CampusMate needs setup. Copy .env.example to .env, add your Supabase URL and public key, then restart Expo.</Text>;
   if (session === undefined) return <ActivityIndicator style={{ flex: 1 }} />;
   return (
